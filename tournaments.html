@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GamerzHub | Tournaments</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="nav-left">
+            <a href="index.html"><h1 class="logo">Gamerz<span>Hub</span></h1></a>
+        </div>
+        <div class="nav-right" id="nav-right">
+            <a href="auth.html" class="btn-login">Log In</a>
+            <a href="auth.html" class="btn-signup">Sign Up</a>
+        </div>
+    </nav>
+
+    <div class="content" style="padding:28px;max-width:1100px;margin:0 auto;">
+
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:12px;">
+            <div>
+                <h2 style="font-family:'Rajdhani',sans-serif;font-size:36px;margin-bottom:4px;">🏆 Tournaments</h2>
+                <p style="color:#555;">Compete with the best gamers!</p>
+            </div>
+            <div id="admin-btn" style="display:none;">
+                <button onclick="showCreateForm()" style="background:linear-gradient(135deg,#cc0000,#ff2020);color:white;border:none;padding:12px 24px;border-radius:8px;font-weight:700;cursor:pointer;font-size:15px;">+ Create Tournament</button>
+            </div>
+        </div>
+
+        <!-- CREATE TOURNAMENT FORM (Admin Only) -->
+        <div id="create-form" style="display:none;background:rgba(255,255,255,0.03);border:1px solid rgba(255,0,0,0.2);border-radius:16px;padding:28px;margin-bottom:28px;">
+            <h3 style="font-family:'Rajdhani',sans-serif;font-size:24px;margin-bottom:20px;">🏆 Create Tournament</h3>
+            <div class="form-group">
+                <label>Tournament Name</label>
+                <input type="text" id="t-name" placeholder="e.g. Free Fire Pakistan Championship">
+            </div>
+            <div class="form-group">
+                <label>Game</label>
+                <input type="text" id="t-game" placeholder="e.g. Free Fire">
+            </div>
+            <div class="form-group">
+                <label>Tournament Type</label>
+                <select id="t-type" onchange="togglePayment()" style="width:100%;background:rgba(255,255,255,0.03);border:1px solid rgba(255,0,0,0.15);border-radius:8px;padding:11px 16px;color:#f0f0f0;font-size:14px;">
+                    <option value="free">Free</option>
+                    <option value="paid">Paid</option>
+                </select>
+            </div>
+            <div id="payment-fields" style="display:none;">
+                <div class="form-group">
+                    <label>Entry Fee</label>
+                    <input type="text" id="t-fee" placeholder="e.g. Rs. 500 / $5">
+                </div>
+                <div class="form-group">
+                    <label>JazzCash Number</label>
+                    <input type="text" id="t-jazzcash" placeholder="e.g. 0300-1234567">
+                </div>
+                <div class="form-group">
+                    <label>EasyPaisa Number</label>
+                    <input type="text" id="t-easypaisa" placeholder="e.g. 0300-1234567">
+                </div>
+                <div class="form-group">
+                    <label>Bank Details (for International)</label>
+                    <input type="text" id="t-bank" placeholder="e.g. HBL - IBAN: PK00HBL000000000000">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Prize Pool</label>
+                <input type="text" id="t-prize" placeholder="e.g. Rs. 50,000">
+            </div>
+            <div class="form-group">
+                <label>Date</label>
+                <input type="date" id="t-date">
+            </div>
+            <div class="form-group">
+                <label>Max Players</label>
+                <input type="number" id="t-slots" placeholder="e.g. 64">
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <input type="text" id="t-desc" placeholder="Tournament details...">
+            </div>
+            <div style="display:flex;gap:12px;">
+                <button onclick="createTournament()" class="btn-auth" style="flex:1;">🏆 Create</button>
+                <button onclick="hideCreateForm()" style="flex:1;background:transparent;color:#888;border:1px solid #333;border-radius:8px;padding:13px;cursor:pointer;font-weight:600;">Cancel</button>
+            </div>
+            <p id="t-success" style="color:#00c853;font-size:13px;margin-top:10px;text-align:center;"></p>
+        </div>
+
+        <!-- TABS -->
+        <div style="display:flex;gap:8px;margin-bottom:24px;">
+            <button onclick="showTab('upcoming')" id="tab-upcoming" style="padding:10px 24px;border-radius:8px;border:1px solid #ff2020;background:linear-gradient(135deg,#cc0000,#ff2020);color:white;font-weight:600;cursor:pointer;">Upcoming</button>
+            <button onclick="showTab('completed')" id="tab-completed" style="padding:10px 24px;border-radius:8px;border:1px solid rgba(255,0,0,0.3);background:transparent;color:#888;font-weight:600;cursor:pointer;">Completed</button>
+        </div>
+
+        <!-- TOURNAMENTS LIST -->
+        <div id="tournaments-list">
+            <p style="color:#555;">Loading tournaments...</p>
+        </div>
+
+    </div>
+
+    <!-- REGISTER MODAL -->
+    <div id="register-modal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);z-index:999;display:none;align-items:center;justify-content:center;">
+        <div style="background:#111;border:1px solid rgba(255,0,0,0.3);border-radius:16px;padding:32px;max-width:480px;width:90%;position:relative;">
+            <h3 style="font-family:'Rajdhani',sans-serif;font-size:24px;margin-bottom:20px;" id="modal-title">Register</h3>
+            
+            <div id="payment-info" style="display:none;background:rgba(255,0,0,0.05);border:1px solid rgba(255,0,0,0.2);border-radius:10px;padding:16px;margin-bottom:16px;">
+                <p style="color:#ff2020;font-weight:700;margin-bottom:8px;">💳 Payment Details</p>
+                <p id="modal-fee" style="color:#f0f0f0;font-size:14px;margin-bottom:6px;"></p>
+                <p id="modal-jazzcash" style="color:#888;font-size:13px;margin-bottom:4px;"></p>
+                <p id="modal-easypaisa" style="color:#888;font-size:13px;margin-bottom:4px;"></p>
+                <p id="modal-bank" style="color:#888;font-size:13px;"></p>
+            </div>
+
+            <div class="form-group">
+                <label>Your In-Game Name</label>
+                <input type="text" id="reg-ingame" placeholder="Your IGN">
+            </div>
+
+            <div id="transaction-field" style="display:none;">
+                <div class="form-group">
+                    <label>Transaction ID / Reference Number</label>
+                    <input type="text" id="reg-transaction" placeholder="e.g. TXN123456789">
+                </div>
+                <p style="color:#555;font-size:12px;margin-bottom:16px;">⚠️ Send payment first, then enter transaction ID. Admin will verify before approving.</p>
+            </div>
+
+            <div style="display:flex;gap:12px;">
+                <button onclick="submitRegistration()" style="flex:1;background:linear-gradient(135deg,#cc0000,#ff2020);color:white;border:none;padding:12px;border-radius:8px;font-weight:700;cursor:pointer;">Submit Request</button>
+                <button onclick="closeModal()" style="flex:1;background:transparent;color:#888;border:1px solid #333;border-radius:8px;padding:12px;cursor:pointer;font-weight:600;">Cancel</button>
+            </div>
+            <p id="reg-error" style="color:#ff2020;font-size:13px;margin-top:10px;text-align:center;"></p>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js";
+        import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDdB9-_WLhUlY2FDUbA6RehYVbD-D7mRRo",
+            authDomain: "gamerzhub-70f8c.firebaseapp.com",
+            projectId: "gamerzhub-70f8c",
+            storageBucket: "gamerzhub-70f8c.firebasestorage.app",
+            messagingSenderId: "923430318517",
+            appId: "1:923430318517:web:d8aeb3db74864fc13c69fc"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        const ADMIN_EMAIL = "mb545106@gmail.com";
+        let currentUser = null;
+        let currentTab = 'upcoming';
+        let selectedTournament = null;
+
+        onAuthStateChanged(auth, (user) => {
+            const navRight = document.getElementById('nav-right');
+            if (user) {
+                currentUser = user;
+                navRight.innerHTML = `
+                    <a href="tournaments.html" style="color:#f0f0f0;text-decoration:none;margin-right:16px;font-weight:600;">🏆 Tournaments</a>
+                    <a href="profile.html" style="color:#ff2020;text-decoration:none;margin-right:16px;font-weight:600;">👤 Profile</a>
+                    <a href="add-stream.html" style="color:#f0f0f0;text-decoration:none;margin-right:16px;font-weight:600;">Go Live 🔴</a>
+                    <button onclick="logoutUser()" style="background:rgba(255,0,0,0.1);color:#ff2020;border:1px solid rgba(255,0,0,0.3);padding:9px 20px;border-radius:8px;font-weight:600;cursor:pointer;">Logout</button>
+                `;
+                if (user.email === ADMIN_EMAIL) {
+                    document.getElementById('admin-btn').style.display = 'block';
+                }
+            } else {
+                navRight.innerHTML = `
+                    <a href="auth.html" class="btn-login">Log In</a>
+                    <a href="auth.html" class="btn-signup">Sign Up</a>
+                `;
+            }
+        });
+
+        window.logoutUser = async function() {
+            await signOut(auth);
+            window.location.reload();
+        }
+
+        window.togglePayment = function() {
+            const type = document.getElementById('t-type').value;
+            document.getElementById('payment-fields').style.display = type === 'paid' ? 'block' : 'none';
+        }
+
+        window.showTab = function(tab) {
+            currentTab = tab;
+            if (tab === 'upcoming') {
+                document.getElementById('tab-upcoming').style.background = 'linear-gradient(135deg,#cc0000,#ff2020)';
+                document.getElementById('tab-upcoming').style.color = 'white';
+                document.getElementById('tab-completed').style.background = 'transparent';
+                document.getElementById('tab-completed').style.color = '#888';
+            } else {
+                document.getElementById('tab-completed').style.background = 'linear-gradient(135deg,#cc0000,#ff2020)';
+                document.getElementById('tab-completed').style.color = 'white';
+                document.getElementById('tab-upcoming').style.background = 'transparent';
+                document.getElementById('tab-upcoming').style.color = '#888';
+            }
+            loadTournaments();
+        }
+
+        async function loadTournaments() {
+            const container = document.getElementById('tournaments-list');
+            container.innerHTML = '<p style="color:#555;">Loading...</p>';
+
+            try {
+                const snapshot = await getDocs(collection(db, 'tournaments'));
+                const now = new Date();
+                let tournaments = [];
+
+                snapshot.forEach((docSnap) => {
+                    const t = docSnap.data();
+                    const tDate = new Date(t.date);
+                    if (currentTab === 'upcoming' && tDate >= now) {
+                        tournaments.push({id: docSnap.id, ...t});
+                    } else if (currentTab === 'completed' && tDate < now) {
+                        tournaments.push({id: docSnap.id, ...t});
+                    }
+                });
+
+                if (tournaments.length === 0) {
+                    container.innerHTML = `<p style="color:#555;">No ${currentTab} tournaments!</p>`;
+                    return;
+                }
+
+                container.innerHTML = '';
+                tournaments.forEach((t) => {
+                    const isAdmin = currentUser && currentUser.email === ADMIN_EMAIL;
+                    const isCompleted = currentTab === 'completed';
+                    const isPaid = t.type === 'paid';
+
+                    const card = document.createElement('div');
+                    card.style.cssText = 'background:rgba(255,0,0,0.05);border:1px solid rgba(255,0,0,0.2);border-radius:16px;padding:24px;margin-bottom:16px;';
+                    card.innerHTML = `
+                        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+                            <div style="flex:1;">
+                                <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+                                    <h3 style="font-family:'Rajdhani',sans-serif;font-size:24px;">${t.name}</h3>
+                                    <span style="background:${isPaid ? 'rgba(255,165,0,0.15)' : 'rgba(0,200,83,0.15)'};color:${isPaid ? '#ffa500' : '#00c853'};border:1px solid ${isPaid ? 'rgba(255,165,0,0.3)' : 'rgba(0,200,83,0.3)'};padding:3px 10px;border-radius:4px;font-size:12px;font-weight:700;">${isPaid ? '💰 PAID' : '🆓 FREE'}</span>
+                                </div>
+                                <p style="color:#888;font-size:14px;margin-bottom:6px;">🎮 ${t.game}</p>
+                                <p style="color:#888;font-size:14px;margin-bottom:6px;">📅 ${new Date(t.date).toLocaleDateString('en-US', {day:'numeric', month:'long', year:'numeric'})}</p>
+                                <p style="color:#888;font-size:14px;margin-bottom:6px;">👥 Max Players: ${t.slots}</p>
+                                ${isPaid ? `<p style="color:#ffa500;font-size:14px;margin-bottom:6px;">💳 Entry Fee: ${t.fee}</p>` : ''}
+                                <p style="color:#888;font-size:14px;">${t.description || ''}</p>
+                            </div>
+                            <div style="text-align:right;min-width:160px;">
+                                <div style="background:rgba(255,0,0,0.1);border:1px solid rgba(255,0,0,0.3);border-radius:8px;padding:12px 20px;margin-bottom:12px;">
+                                    <p style="color:#555;font-size:12px;">PRIZE POOL</p>
+                                    <h3 style="color:#ff2020;font-size:22px;font-weight:700;">${t.prize}</h3>
+                                </div>
+                                ${!isCompleted ? `
+                                    <button onclick="openRegisterModal('${t.id}')" style="width:100%;padding:10px;border-radius:8px;border:none;background:linear-gradient(135deg,#cc0000,#ff2020);color:white;font-weight:700;cursor:pointer;">
+                                        ${isPaid ? '💰 Register & Pay' : '🎮 Register Now'}
+                                    </button>
+                                ` : `<span style="background:rgba(255,255,255,0.05);color:#555;padding:8px 16px;border-radius:6px;font-size:13px;">Completed</span>`}
+                                ${isAdmin ? `<button onclick="deleteTournament('${t.id}')" style="width:100%;margin-top:8px;padding:8px;border-radius:6px;border:1px solid rgba(255,0,0,0.3);background:transparent;color:#ff2020;font-weight:600;cursor:pointer;font-size:13px;">🗑️ Delete</button>` : ''}
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+
+                // Store tournaments data globally
+                window._tournaments = {};
+                tournaments.forEach(t => window._tournaments[t.id] = t);
+
+            } catch(e) {
+                container.innerHTML = '<p style="color:#555;">Error loading tournaments!</p>';
+                console.error(e);
+            }
+        }
+
+        window.openRegisterModal = function(tournamentId) {
+            if (!currentUser) {
+                alert('Please login to register!');
+                window.location.href = 'auth.html';
+                return;
+            }
+
+            selectedTournament = window._tournaments[tournamentId];
+            const isPaid = selectedTournament.type === 'paid';
+
+            document.getElementById('modal-title').textContent = `Register: ${selectedTournament.name}`;
+            document.getElementById('register-modal').style.display = 'flex';
+            document.getElementById('reg-error').textContent = '';
+            document.getElementById('reg-ingame').value = '';
+
+            if (isPaid) {
+                document.getElementById('payment-info').style.display = 'block';
+                document.getElementById('transaction-field').style.display = 'block';
+                document.getElementById('modal-fee').textContent = `Entry Fee: ${selectedTournament.fee}`;
+                document.getElementById('modal-jazzcash').textContent = selectedTournament.jazzcash ? `JazzCash: ${selectedTournament.jazzcash}` : '';
+                document.getElementById('modal-easypaisa').textContent = selectedTournament.easypaisa ? `EasyPaisa: ${selectedTournament.easypaisa}` : '';
+                document.getElementById('modal-bank').textContent = selectedTournament.bank ? `Bank: ${selectedTournament.bank}` : '';
+            } else {
+                document.getElementById('payment-info').style.display = 'none';
+                document.getElementById('transaction-field').style.display = 'none';
+            }
+        }
+
+        window.closeModal = function() {
+            document.getElementById('register-modal').style.display = 'none';
+        }
+
+        window.submitRegistration = async function() {
+    const ingame = document.getElementById('reg-ingame').value.trim();
+    const isPaid = selectedTournament.type === 'paid';
+    const transaction = isPaid ? document.getElementById('reg-transaction').value.trim() : '';
+
+    if (!ingame) {
+        document.getElementById('reg-error').textContent = 'Please enter your IGN!';
+        return;
+    }
+    if (isPaid && !transaction) {
+        document.getElementById('reg-error').textContent = 'Please enter transaction ID!';
+        return;
+    }
+
+    try {
+        await addDoc(collection(db, 'registrations'), {
+            tournamentId: selectedTournament.id,
+            tournamentName: selectedTournament.name,
+            userId: currentUser.uid,
+            userEmail: currentUser.email,
+            ingameName: ingame,
+            type: selectedTournament.type || 'free',
+            transactionId: transaction || 'N/A',
+            status: 'pending',
+            createdAt: serverTimestamp()
+        });
+
+        closeModal();
+        alert('✅ Registration submitted! Waiting for admin approval.');
+    } catch(e) {
+        document.getElementById('reg-error').textContent = 'Error: ' + e.message;
+    }
+}
+
+        window.createTournament = async function() {
+            const name = document.getElementById('t-name').value.trim();
+            const game = document.getElementById('t-game').value.trim();
+            const type = document.getElementById('t-type').value;
+            const prize = document.getElementById('t-prize').value.trim();
+            const date = document.getElementById('t-date').value;
+            const slots = document.getElementById('t-slots').value;
+            const desc = document.getElementById('t-desc').value.trim();
+            const fee = document.getElementById('t-fee').value.trim();
+            const jazzcash = document.getElementById('t-jazzcash').value.trim();
+            const easypaisa = document.getElementById('t-easypaisa').value.trim();
+            const bank = document.getElementById('t-bank').value.trim();
+
+            if (!name || !game || !prize || !date || !slots) {
+                alert('Please fill all required fields!');
+                return;
+            }
+
+            try {
+                await addDoc(collection(db, 'tournaments'), {
+                    name, game, type, prize, date,
+                    slots: parseInt(slots),
+                    description: desc,
+                    fee: fee || null,
+                    jazzcash: jazzcash || null,
+                    easypaisa: easypaisa || null,
+                    bank: bank || null,
+                    createdAt: serverTimestamp()
+                });
+                document.getElementById('t-success').textContent = '✅ Tournament created!';
+                setTimeout(() => {
+                    hideCreateForm();
+                    loadTournaments();
+                }, 1500);
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        window.deleteTournament = async function(tournamentId) {
+            if (!confirm('Delete this tournament?')) return;
+            try {
+                await deleteDoc(doc(db, 'tournaments', tournamentId));
+                loadTournaments();
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        window.showCreateForm = function() {
+            document.getElementById('create-form').style.display = 'block';
+        }
+
+        window.hideCreateForm = function() {
+            document.getElementById('create-form').style.display = 'none';
+        }
+
+        loadTournaments();
+    </script>
+
+</body>
+</html>

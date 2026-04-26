@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GamerzHub | Login</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="nav-left">
+            <a href="index.html"><h1 class="logo">Gamerz<span>Hub</span></h1></a>
+        </div>
+    </nav>
+
+    <div class="auth-container">
+        <div class="auth-box">
+
+            <div class="auth-tabs">
+                <button class="auth-tab active" id="login-tab" onclick="showLogin()">Log In</button>
+                <button class="auth-tab" id="signup-tab" onclick="showSignup()">Sign Up</button>
+            </div>
+
+            <!-- LOGIN FORM -->
+            <div id="login-form">
+                <h2>Welcome Back!</h2>
+                <p class="auth-subtitle">Login to your GamerzHub account</p>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="login-email" placeholder="Enter your email">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="login-password" placeholder="Enter your password">
+                </div>
+                <button class="btn-auth" onclick="loginUser()">Log In</button>
+                <div style="text-align:center;margin-top:16px;color:#555;font-size:13px">— OR —</div>
+                <button onclick="googleLogin()" style="width:100%;margin-top:12px;padding:12px;border-radius:8px;border:1px solid rgba(255,0,0,0.2);background:rgba(255,255,255,0.03);color:#f0f0f0;font-weight:600;cursor:pointer;font-size:14px;">
+                    🔴 Continue with Google
+                </button>
+                <p id="login-error" class="auth-error"></p>
+            </div>
+
+            <!-- SIGNUP FORM -->
+            <div id="signup-form" style="display:none">
+                <h2>Join GamerzHub!</h2>
+                <p class="auth-subtitle">Create your free account</p>
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" id="signup-username" placeholder="Choose a username">
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="signup-email" placeholder="Enter your real email">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="signup-password" placeholder="Min 6 characters">
+                </div>
+                <button class="btn-auth" onclick="signupUser()">Sign Up</button>
+                <div style="text-align:center;margin-top:16px;color:#555;font-size:13px">— OR —</div>
+                <button onclick="googleLogin()" style="width:100%;margin-top:12px;padding:12px;border-radius:8px;border:1px solid rgba(255,0,0,0.2);background:rgba(255,255,255,0.03);color:#f0f0f0;font-weight:600;cursor:pointer;font-size:14px;">
+                    🔴 Continue with Google
+                </button>
+                <p id="signup-error" class="auth-error"></p>
+            </div>
+
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, sendEmailVerification, signOut } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDdB9-_WLhUlY2FDUbA6RehYVbD-D7mRRo",
+            authDomain: "gamerzhub-70f8c.firebaseapp.com",
+            projectId: "gamerzhub-70f8c",
+            storageBucket: "gamerzhub-70f8c.firebasestorage.app",
+            messagingSenderId: "923430318517",
+            appId: "1:923430318517:web:d8aeb3db74864fc13c69fc"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const provider = new GoogleAuthProvider();
+
+        window.loginUser = async function() {
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            if (!email || !password) {
+                document.getElementById('login-error').textContent = 'Please fill all fields!';
+                return;
+            }
+            try {
+                const userCredential = await signInWithEmailAndPassword(auth, email, password);
+                if (!userCredential.user.emailVerified) {
+                    await signOut(auth);
+                    document.getElementById('login-error').textContent = '⚠️ Please verify your email first! Check your inbox.';
+                    return;
+                }
+                window.location.href = 'index.html';
+            } catch(e) {
+                document.getElementById('login-error').textContent = 'Invalid email or password!';
+            }
+        }
+
+        window.signupUser = async function() {
+            const email = document.getElementById('signup-email').value;
+            const password = document.getElementById('signup-password').value;
+            if (!email || !password) {
+                document.getElementById('signup-error').textContent = 'Please fill all fields!';
+                return;
+            }
+            try {
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                await sendEmailVerification(userCredential.user);
+                await signOut(auth);
+                document.getElementById('signup-error').style.color = '#00c853';
+                document.getElementById('signup-error').textContent = '✅ Verification email sent! Please check your inbox before logging in.';
+            } catch(e) {
+                document.getElementById('signup-error').textContent = 'Error: ' + e.message;
+            }
+        }
+
+        window.googleLogin = async function() {
+            try {
+                provider.setCustomParameters({ prompt: 'select_account' });
+                await signInWithPopup(auth, provider);
+                window.location.href = 'index.html';
+            } catch(e) {
+                console.error(e);
+            }
+        }
+    </script>
+
+    <script>
+        function showLogin() {
+            document.getElementById('login-form').style.display = 'block';
+            document.getElementById('signup-form').style.display = 'none';
+            document.getElementById('login-tab').classList.add('active');
+            document.getElementById('signup-tab').classList.remove('active');
+        }
+
+        function showSignup() {
+            document.getElementById('signup-form').style.display = 'block';
+            document.getElementById('login-form').style.display = 'none';
+            document.getElementById('signup-tab').classList.add('active');
+            document.getElementById('login-tab').classList.remove('active');
+        }
+    </script>
+
+</body>
+</html>

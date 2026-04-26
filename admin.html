@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GamerzHub | Admin Panel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="nav-left">
+            <a href="index.html"><h1 class="logo">Gamerz<span>Hub</span></h1></a>
+        </div>
+        <div class="nav-right">
+            <span style="color:#ff2020;font-weight:600;">🛡️ Admin Panel</span>
+        </div>
+    </nav>
+
+    <div class="content" style="padding:28px;max-width:1100px;margin:0 auto;">
+        <h2 style="font-family:'Rajdhani',sans-serif;font-size:32px;margin-bottom:8px;">🛡️ Admin Dashboard</h2>
+        <p style="color:#555;margin-bottom:28px;">Manage streams, tournaments and registrations</p>
+
+        <!-- STATS -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;margin-bottom:32px;">
+            <div style="background:rgba(255,0,0,0.08);border:1px solid rgba(255,0,0,0.2);border-radius:12px;padding:20px;text-align:center;">
+                <h3 style="font-size:36px;color:#ff2020;" id="total-streams">0</h3>
+                <p style="color:#888;">Total Streams</p>
+            </div>
+            <div style="background:rgba(255,0,0,0.08);border:1px solid rgba(255,0,0,0.2);border-radius:12px;padding:20px;text-align:center;">
+                <h3 style="font-size:36px;color:#ff2020;" id="total-tournaments">0</h3>
+                <p style="color:#888;">Tournaments</p>
+            </div>
+            <div style="background:rgba(255,165,0,0.08);border:1px solid rgba(255,165,0,0.2);border-radius:12px;padding:20px;text-align:center;">
+                <h3 style="font-size:36px;color:#ffa500;" id="pending-regs">0</h3>
+                <p style="color:#888;">Pending Requests</p>
+            </div>
+            <div style="background:rgba(0,200,83,0.08);border:1px solid rgba(0,200,83,0.2);border-radius:12px;padding:20px;text-align:center;">
+                <h3 style="font-size:36px;color:#00c853;" id="total-users">0</h3>
+                <p style="color:#888;">Total Users</p>
+            </div>
+        </div>
+
+        <!-- TABS -->
+        <div style="display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap;">
+            <button onclick="showSection('streams')" id="tab-streams" style="padding:10px 20px;border-radius:8px;border:1px solid #ff2020;background:linear-gradient(135deg,#cc0000,#ff2020);color:white;font-weight:600;cursor:pointer;">📺 Streams</button>
+            <button onclick="showSection('registrations')" id="tab-regs" style="padding:10px 20px;border-radius:8px;border:1px solid rgba(255,0,0,0.3);background:transparent;color:#888;font-weight:600;cursor:pointer;">📋 Registrations</button>
+            <button onclick="showSection('tournaments')" id="tab-tours" style="padding:10px 20px;border-radius:8px;border:1px solid rgba(255,0,0,0.3);background:transparent;color:#888;font-weight:600;cursor:pointer;">🏆 Tournaments</button>
+            <button onclick="showSection('users')" id="tab-users" style="padding:10px 20px;border-radius:8px;border:1px solid rgba(255,0,0,0.3);background:transparent;color:#888;font-weight:600;cursor:pointer;">👥 Users</button>
+        </div>
+
+        <!-- STREAMS SECTION -->
+        <div id="section-streams">
+            <h3 style="font-size:20px;margin-bottom:16px;">📺 All Streams</h3>
+            <div id="all-streams"><p style="color:#555;">Loading...</p></div>
+        </div>
+
+        <!-- REGISTRATIONS SECTION -->
+        <div id="section-registrations" style="display:none;">
+            <h3 style="font-size:20px;margin-bottom:16px;">📋 Tournament Registrations</h3>
+            <div id="all-registrations"><p style="color:#555;">Loading...</p></div>
+        </div>
+
+        <!-- TOURNAMENTS SECTION -->
+        <div id="section-tournaments" style="display:none;">
+            <h3 style="font-size:20px;margin-bottom:16px;">🏆 All Tournaments</h3>
+            <div id="all-tournaments"><p style="color:#555;">Loading...</p></div>
+        </div>
+
+        <!-- USERS SECTION -->
+        <div id="section-users" style="display:none;">
+            <h3 style="font-size:20px;margin-bottom:16px;">👥 Registered Users</h3>
+            <div id="all-users"><p style="color:#555;">Loading...</p></div>
+        </div>
+
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js";
+        import { getFirestore, collection, getDocs, deleteDoc, doc, updateDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDdB9-_WLhUlY2FDUbA6RehYVbD-D7mRRo",
+            authDomain: "gamerzhub-70f8c.firebaseapp.com",
+            projectId: "gamerzhub-70f8c",
+            storageBucket: "gamerzhub-70f8c.firebasestorage.app",
+            messagingSenderId: "923430318517",
+            appId: "1:923430318517:web:d8aeb3db74864fc13c69fc"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        const ADMIN_EMAIL = "mb545106@gmail.com";
+
+        onAuthStateChanged(auth, async (user) => {
+            if (!user || user.email !== ADMIN_EMAIL) {
+                alert('Access Denied! Admins only!');
+                window.location.href = 'index.html';
+                return;
+            }
+            loadStreams();
+            loadRegistrations();
+            loadTournaments();
+            loadUsers();
+        });
+
+        // SHOW SECTION
+        window.showSection = function(section) {
+            ['streams', 'registrations', 'tournaments', 'users'].forEach(s => {
+                document.getElementById(`section-${s}`).style.display = 'none';
+                document.getElementById(`tab-${s === 'streams' ? 'streams' : s === 'registrations' ? 'regs' : s === 'tournaments' ? 'tours' : 'users'}`).style.background = 'transparent';
+                document.getElementById(`tab-${s === 'streams' ? 'streams' : s === 'registrations' ? 'regs' : s === 'tournaments' ? 'tours' : 'users'}`).style.color = '#888';
+            });
+
+            document.getElementById(`section-${section}`).style.display = 'block';
+            const tabMap = {streams: 'tab-streams', registrations: 'tab-regs', tournaments: 'tab-tours', users: 'tab-users'};
+            document.getElementById(tabMap[section]).style.background = 'linear-gradient(135deg,#cc0000,#ff2020)';
+            document.getElementById(tabMap[section]).style.color = 'white';
+        }
+
+        // LOAD STREAMS
+        async function loadStreams() {
+            const container = document.getElementById('all-streams');
+            try {
+                const snapshot = await getDocs(collection(db, 'streams'));
+                document.getElementById('total-streams').textContent = snapshot.size;
+
+                if (snapshot.empty) {
+                    container.innerHTML = '<p style="color:#555">No streams!</p>';
+                    return;
+                }
+
+                container.innerHTML = '';
+                snapshot.forEach((docSnap) => {
+                    const s = docSnap.data();
+                    const item = document.createElement('div');
+                    item.style.cssText = 'background:rgba(255,255,255,0.03);border:1px solid rgba(255,0,0,0.15);border-radius:10px;padding:16px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;';
+                    item.innerHTML = `
+                        <div>
+                            <h4 style="font-size:15px;margin-bottom:6px;"><span class="live-badge">LIVE</span>${s.title}</h4>
+                            <p style="color:#888;font-size:13px;">👤 ${s.streamer} • 🎮 ${s.game} • 📺 ${s.platform}</p>
+                            <p style="color:#555;font-size:12px;">User ID: ${s.userId}</p>
+                        </div>
+                        <button onclick="deleteStream('${docSnap.id}')" style="background:rgba(255,0,0,0.15);color:#ff2020;border:1px solid rgba(255,0,0,0.4);padding:10px 20px;border-radius:8px;font-weight:700;cursor:pointer;">🗑️ Delete</button>
+                    `;
+                    container.appendChild(item);
+                });
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        // LOAD REGISTRATIONS
+        async function loadRegistrations() {
+            const container = document.getElementById('all-registrations');
+            try {
+                const snapshot = await getDocs(collection(db, 'registrations'));
+                const pending = snapshot.docs.filter(d => d.data().status === 'pending').length;
+                document.getElementById('pending-regs').textContent = pending;
+
+                if (snapshot.empty) {
+                    container.innerHTML = '<p style="color:#555">No registrations yet!</p>';
+                    return;
+                }
+
+                container.innerHTML = '';
+                snapshot.forEach((docSnap) => {
+                    const r = docSnap.data();
+                    const statusColor = r.status === 'approved' ? '#00c853' : r.status === 'rejected' ? '#ff2020' : '#ffa500';
+                    const statusText = r.status === 'approved' ? '✅ Approved' : r.status === 'rejected' ? '❌ Rejected' : '⏳ Pending';
+
+                    const item = document.createElement('div');
+                    item.style.cssText = 'background:rgba(255,255,255,0.03);border:1px solid rgba(255,0,0,0.15);border-radius:10px;padding:16px;margin-bottom:12px;';
+                    item.innerHTML = `
+                        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+                            <div>
+                                <h4 style="font-size:15px;margin-bottom:6px;">🏆 ${r.tournamentName}</h4>
+                                <p style="color:#888;font-size:13px;">📧 ${r.userEmail}</p>
+                                <p style="color:#888;font-size:13px;">🎮 IGN: <strong style="color:#f0f0f0">${r.ingameName}</strong></p>
+                                <p style="color:#888;font-size:13px;">Type: <span style="color:${r.type === 'paid' ? '#ffa500' : '#00c853'}">${r.type === 'paid' ? '💰 Paid' : '🆓 Free'}</span></p>
+                                ${r.transactionId && r.transactionId !== 'N/A' ? `<p style="color:#888;font-size:13px;">Transaction ID: <strong style="color:#f0f0f0">${r.transactionId}</strong></p>` : ''}
+                                <p style="color:${statusColor};font-size:13px;font-weight:700;margin-top:6px;">${statusText}</p>
+                            </div>
+                            ${r.status === 'pending' ? `
+                            <div style="display:flex;gap:8px;">
+                                <button onclick="updateRegistration('${docSnap.id}', 'approved')" style="background:rgba(0,200,83,0.15);color:#00c853;border:1px solid rgba(0,200,83,0.4);padding:10px 16px;border-radius:8px;font-weight:700;cursor:pointer;">✅ Approve</button>
+                                <button onclick="updateRegistration('${docSnap.id}', 'rejected')" style="background:rgba(255,0,0,0.1);color:#ff2020;border:1px solid rgba(255,0,0,0.3);padding:10px 16px;border-radius:8px;font-weight:700;cursor:pointer;">❌ Reject</button>
+                            </div>` : ''}
+                        </div>
+                    `;
+                    container.appendChild(item);
+                });
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        // LOAD TOURNAMENTS
+        async function loadTournaments() {
+            const container = document.getElementById('all-tournaments');
+            try {
+                const snapshot = await getDocs(collection(db, 'tournaments'));
+                document.getElementById('total-tournaments').textContent = snapshot.size;
+
+                if (snapshot.empty) {
+                    container.innerHTML = '<p style="color:#555">No tournaments!</p>';
+                    return;
+                }
+
+                container.innerHTML = '';
+                snapshot.forEach((docSnap) => {
+                    const t = docSnap.data();
+                    const item = document.createElement('div');
+                    item.style.cssText = 'background:rgba(255,255,255,0.03);border:1px solid rgba(255,0,0,0.15);border-radius:10px;padding:16px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;';
+                    item.innerHTML = `
+                        <div>
+                            <h4 style="font-size:15px;margin-bottom:6px;">🏆 ${t.name}</h4>
+                            <p style="color:#888;font-size:13px;">🎮 ${t.game} • 📅 ${t.date} • ${t.type === 'paid' ? '💰 Paid - ' + t.fee : '🆓 Free'}</p>
+                            <p style="color:#ff2020;font-size:13px;">Prize: ${t.prize}</p>
+                        </div>
+                        <button onclick="deleteTournament('${docSnap.id}')" style="background:rgba(255,0,0,0.15);color:#ff2020;border:1px solid rgba(255,0,0,0.4);padding:10px 20px;border-radius:8px;font-weight:700;cursor:pointer;">🗑️ Delete</button>
+                    `;
+                    container.appendChild(item);
+                });
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        // LOAD USERS
+        async function loadUsers() {
+            const container = document.getElementById('all-users');
+            try {
+                const snapshot = await getDocs(collection(db, 'users'));
+                document.getElementById('total-users').textContent = snapshot.size;
+
+                if (snapshot.empty) {
+                    container.innerHTML = '<p style="color:#555">No users yet!</p>';
+                    return;
+                }
+
+                container.innerHTML = '';
+                snapshot.forEach((docSnap) => {
+                    const u = docSnap.data();
+                    const item = document.createElement('div');
+                    item.style.cssText = 'background:rgba(255,255,255,0.03);border:1px solid rgba(255,0,0,0.15);border-radius:10px;padding:16px;margin-bottom:12px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;';
+                    item.innerHTML = `
+                        <div style="width:44px;height:44px;background:linear-gradient(135deg,#cc0000,#ff2020);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex-shrink:0;">
+                            ${(u.username || u.email || '?').charAt(0).toUpperCase()}
+                        </div>
+                        <div style="flex:1;">
+                            <h4 style="font-size:15px;margin-bottom:4px;">${u.username || 'No username'}</h4>
+                            <p style="color:#888;font-size:13px;">📧 ${u.email || 'No email'}</p>
+                            ${u.bio ? `<p style="color:#555;font-size:12px;">${u.bio}</p>` : ''}
+                        </div>
+                    `;
+                    container.appendChild(item);
+                });
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        window.updateRegistration = async function(regId, status) {
+            try {
+                await updateDoc(doc(db, 'registrations', regId), { status });
+                alert(`Registration ${status}!`);
+                loadRegistrations();
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        window.deleteStream = async function(streamId) {
+            if (!confirm('Delete this stream?')) return;
+            try {
+                await deleteDoc(doc(db, 'streams', streamId));
+                loadStreams();
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        window.deleteTournament = async function(tournamentId) {
+            if (!confirm('Delete this tournament?')) return;
+            try {
+                await deleteDoc(doc(db, 'tournaments', tournamentId));
+                loadTournaments();
+            } catch(e) {
+                console.error(e);
+            }
+        }
+    </script>
+
+</body>
+</html>

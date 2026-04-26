@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GamerzHub | Profile</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="nav-left">
+            <a href="index.html"><h1 class="logo">Gamerz<span>Hub</span></h1></a>
+        </div>
+        <div class="nav-right" id="nav-right"></div>
+    </nav>
+
+    <div class="content" style="max-width:800px;margin:0 auto;padding:28px;">
+
+        <!-- PROFILE HEADER -->
+        <div style="background:rgba(255,0,0,0.05);border:1px solid rgba(255,0,0,0.2);border-radius:16px;padding:32px;margin-bottom:24px;position:relative;">
+            
+            <!-- AVATAR -->
+            <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;">
+                <div id="profile-avatar" style="width:90px;height:90px;background:linear-gradient(135deg,#cc0000,#ff2020);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:700;box-shadow:0 0 25px rgba(255,0,0,0.4);flex-shrink:0;">
+                    ?
+                </div>
+                <div style="flex:1;">
+                    <h2 id="profile-username" style="font-family:'Rajdhani',sans-serif;font-size:32px;margin-bottom:4px;">Loading...</h2>
+                    <p id="profile-email" style="color:#555;font-size:14px;margin-bottom:8px;"></p>
+                    <p id="profile-bio" style="color:#888;font-size:14px;"></p>
+                </div>
+                <button onclick="showEditForm()" style="background:rgba(255,0,0,0.1);color:#ff2020;border:1px solid rgba(255,0,0,0.3);padding:10px 20px;border-radius:8px;font-weight:600;cursor:pointer;">
+                    ✏️ Edit Profile
+                </button>
+            </div>
+
+            <!-- STATS -->
+            <div style="display:flex;gap:24px;margin-top:24px;flex-wrap:wrap;">
+                <div style="text-align:center;">
+                    <h3 id="streams-count" style="color:#ff2020;font-size:24px;">0</h3>
+                    <p style="color:#555;font-size:13px;">Streams</p>
+                </div>
+                <div style="text-align:center;">
+                    <h3 style="color:#ff2020;font-size:24px;" id="join-date">-</h3>
+                    <p style="color:#555;font-size:13px;">Joined</p>
+                </div>
+            </div>
+
+            <!-- SOCIAL LINKS -->
+            <div id="social-links" style="display:flex;gap:12px;margin-top:20px;flex-wrap:wrap;"></div>
+        </div>
+
+        <!-- EDIT FORM -->
+        <div id="edit-form" style="display:none;background:rgba(255,255,255,0.03);border:1px solid rgba(255,0,0,0.2);border-radius:16px;padding:28px;margin-bottom:24px;">
+            <h3 style="font-family:'Rajdhani',sans-serif;font-size:24px;margin-bottom:20px;">✏️ Edit Profile</h3>
+            
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" id="edit-username" placeholder="Your gaming name">
+            </div>
+            <div class="form-group">
+                <label>Bio</label>
+                <input type="text" id="edit-bio" placeholder="Tell something about yourself...">
+            </div>
+            <div class="form-group">
+                <label>YouTube Channel URL</label>
+                <input type="text" id="edit-youtube" placeholder="https://youtube.com/@yourchannel">
+            </div>
+            <div class="form-group">
+                <label>Twitch URL</label>
+                <input type="text" id="edit-twitch" placeholder="https://twitch.tv/yourchannel">
+            </div>
+            <div class="form-group">
+                <label>Facebook URL</label>
+                <input type="text" id="edit-facebook" placeholder="https://facebook.com/yourpage">
+            </div>
+
+            <div style="display:flex;gap:12px;">
+                <button onclick="saveProfile()" class="btn-auth" style="flex:1;">💾 Save Profile</button>
+                <button onclick="hideEditForm()" style="flex:1;background:transparent;color:#888;border:1px solid #333;border-radius:8px;padding:13px;cursor:pointer;font-weight:600;">Cancel</button>
+            </div>
+            <p id="profile-success" style="color:#00c853;font-size:13px;margin-top:10px;text-align:center;"></p>
+        </div>
+
+        <!-- MY STREAMS -->
+        <div style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,0,0,0.15);border-radius:16px;padding:24px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+                <h3 style="font-size:18px;font-weight:700;">📺 My Streams</h3>
+                <a href="add-stream.html" class="btn-signup" style="font-size:13px;padding:8px 16px;">+ Add Stream</a>
+            </div>
+            <div id="my-streams"></div>
+        </div>
+
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, collection, query, where, getDocs, deleteDoc } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDdB9-_WLhUlY2FDUbA6RehYVbD-D7mRRo",
+            authDomain: "gamerzhub-70f8c.firebaseapp.com",
+            projectId: "gamerzhub-70f8c",
+            storageBucket: "gamerzhub-70f8c.firebasestorage.app",
+            messagingSenderId: "923430318517",
+            appId: "1:923430318517:web:d8aeb3db74864fc13c69fc"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let currentUser = null;
+
+        onAuthStateChanged(auth, async (user) => {
+            const navRight = document.getElementById('nav-right');
+            if (user) {
+                currentUser = user;
+                navRight.innerHTML = `
+                    <a href="my-streams.html" style="color:#ff2020;text-decoration:none;margin-right:16px;font-weight:600;">My Streams</a>
+                    <span style="color:#ff2020;font-weight:600;margin-right:16px;">👤 ${user.email.split('@')[0]}</span>
+                    <button onclick="logoutUser()" style="background:rgba(255,0,0,0.1);color:#ff2020;border:1px solid rgba(255,0,0,0.3);padding:9px 20px;border-radius:8px;font-weight:600;cursor:pointer;">Logout</button>
+                `;
+                loadProfile(user);
+                loadMyStreams(user.uid);
+            } else {
+                window.location.href = 'auth.html';
+            }
+        });
+
+        window.logoutUser = async function() {
+            await signOut(auth);
+            window.location.href = 'index.html';
+        }
+
+        async function loadProfile(user) {
+            const username = user.email.split('@')[0];
+            document.getElementById('profile-avatar').textContent = username.charAt(0).toUpperCase();
+            document.getElementById('profile-username').textContent = username;
+            document.getElementById('profile-email').textContent = user.email;
+
+            // Join date
+            const joinDate = new Date(parseInt(user.metadata.createdAt));
+            document.getElementById('join-date').textContent = joinDate.toLocaleDateString('en-US', {month:'short', year:'numeric'});
+
+            // Firestore se profile load karo
+            try {
+                const docRef = doc(db, 'users', user.uid);
+                const docSnap = await getDoc(docRef);
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    if (data.username) {
+                        document.getElementById('profile-username').textContent = data.username;
+                        document.getElementById('profile-avatar').textContent = data.username.charAt(0).toUpperCase();
+                    }
+                    if (data.bio) document.getElementById('profile-bio').textContent = data.bio;
+
+                    // Social links
+                    const socialDiv = document.getElementById('social-links');
+                    socialDiv.innerHTML = '';
+                    if (data.youtube) socialDiv.innerHTML += `<a href="${data.youtube}" target="_blank" style="background:rgba(255,0,0,0.1);color:#ff2020;text-decoration:none;padding:8px 16px;border-radius:6px;font-size:13px;font-weight:600;border:1px solid rgba(255,0,0,0.2);">🔴 YouTube</a>`;
+                    if (data.twitch) socialDiv.innerHTML += `<a href="${data.twitch}" target="_blank" style="background:rgba(145,71,255,0.1);color:#9147ff;text-decoration:none;padding:8px 16px;border-radius:6px;font-size:13px;font-weight:600;border:1px solid rgba(145,71,255,0.2);">🟣 Twitch</a>`;
+                    if (data.facebook) socialDiv.innerHTML += `<a href="${data.facebook}" target="_blank" style="background:rgba(24,119,242,0.1);color:#1877f2;text-decoration:none;padding:8px 16px;border-radius:6px;font-size:13px;font-weight:600;border:1px solid rgba(24,119,242,0.2);">🔵 Facebook</a>`;
+
+                    // Edit form fill karo
+                    if (data.username) document.getElementById('edit-username').value = data.username;
+                    if (data.bio) document.getElementById('edit-bio').value = data.bio;
+                    if (data.youtube) document.getElementById('edit-youtube').value = data.youtube;
+                    if (data.twitch) document.getElementById('edit-twitch').value = data.twitch;
+                    if (data.facebook) document.getElementById('edit-facebook').value = data.facebook;
+                }
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        async function loadMyStreams(uid) {
+            const container = document.getElementById('my-streams');
+            try {
+                const q = query(collection(db, 'streams'), where('userId', '==', uid));
+                const snapshot = await getDocs(q);
+
+                document.getElementById('streams-count').textContent = snapshot.size;
+
+                if (snapshot.empty) {
+                    container.innerHTML = '<p style="color:#555;font-size:13px;">No streams yet!</p>';
+                    return;
+                }
+
+                container.innerHTML = '';
+                snapshot.forEach((docSnap) => {
+                    const s = docSnap.data();
+                    const item = document.createElement('div');
+                    item.style.cssText = 'background:rgba(255,255,255,0.02);border:1px solid rgba(255,0,0,0.1);border-radius:10px;padding:14px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;';
+                    item.innerHTML = `
+                        <div>
+                            <h4 style="font-size:14px;margin-bottom:4px;"><span class="live-badge">LIVE</span>${s.title}</h4>
+                            <p style="color:#555;font-size:13px;">${s.game} • ${s.platform}</p>
+                        </div>
+                        <button onclick="deleteStream('${docSnap.id}')" style="background:rgba(255,0,0,0.1);color:#ff2020;border:1px solid rgba(255,0,0,0.3);padding:7px 14px;border-radius:6px;font-weight:600;cursor:pointer;font-size:13px;">🗑️ Delete</button>
+                    `;
+                    container.appendChild(item);
+                });
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        window.saveProfile = async function() {
+            const username = document.getElementById('edit-username').value.trim();
+            const bio = document.getElementById('edit-bio').value.trim();
+            const youtube = document.getElementById('edit-youtube').value.trim();
+            const twitch = document.getElementById('edit-twitch').value.trim();
+            const facebook = document.getElementById('edit-facebook').value.trim();
+
+            try {
+                await setDoc(doc(db, 'users', currentUser.uid), {
+                    username, bio, youtube, twitch, facebook,
+                    email: currentUser.email,
+                    updatedAt: new Date()
+                });
+                document.getElementById('profile-success').textContent = '✅ Profile saved!';
+                setTimeout(() => {
+                    hideEditForm();
+                    loadProfile(currentUser);
+                }, 1500);
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        window.deleteStream = async function(streamId) {
+            if (!confirm('Delete this stream?')) return;
+            try {
+                await deleteDoc(doc(db, 'streams', streamId));
+                loadMyStreams(currentUser.uid);
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        window.showEditForm = function() {
+            document.getElementById('edit-form').style.display = 'block';
+        }
+
+        window.hideEditForm = function() {
+            document.getElementById('edit-form').style.display = 'none';
+            document.getElementById('profile-success').textContent = '';
+        }
+    </script>
+
+</body>
+</html>

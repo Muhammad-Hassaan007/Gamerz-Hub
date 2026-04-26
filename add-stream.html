@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GamerzHub | Add Stream</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <div class="nav-left">
+            <a href="index.html"><h1 class="logo">Gamerz<span>Hub</span></h1></a>
+        </div>
+        <div class="nav-right" id="nav-right">
+            <a href="auth.html" class="btn-login">Log In</a>
+            <a href="auth.html" class="btn-signup">Sign Up</a>
+        </div>
+    </nav>
+
+    <!-- ADD STREAM SECTION -->
+    <div class="auth-container">
+        <div class="auth-box" style="max-width:550px;">
+            <h2 style="margin-bottom:8px;">🔴 Add Your Stream</h2>
+            <p class="auth-subtitle">Share your YouTube or Twitch live stream with the community</p>
+
+            <div class="form-group">
+                <label>Stream Title</label>
+                <input type="text" id="stream-title" placeholder="e.g. Free Fire Tournament Finals">
+            </div>
+
+            <div class="form-group">
+                <label>Your Name / Streamer Name</label>
+                <input type="text" id="streamer-name" placeholder="e.g. ProGamer_PK">
+            </div>
+
+            <div class="form-group">
+                <label>Game</label>
+                <input type="text" id="stream-game" placeholder="e.g. Free Fire, PUBG, Valorant">
+            </div>
+
+            <div class="form-group">
+                <label>Platform</label>
+                <select id="stream-platform" style="width:100%;background:rgba(255,255,255,0.03);border:1px solid rgba(255,0,0,0.15);border-radius:8px;padding:11px 16px;color:#f0f0f0;font-size:14px;">
+                    <option value="youtube">YouTube</option>
+                    <option value="twitch">Twitch</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Stream URL</label>
+                <input type="text" id="stream-url" placeholder="e.g. https://www.youtube.com/watch?v=xxxxx">
+            </div>
+
+            <button class="btn-auth" onclick="addStream()">🔴 Go Live!</button>
+            <p id="stream-error" class="auth-error"></p>
+            <p id="stream-success" style="color:#00c853;font-size:13px;margin-top:10px;text-align:center;"></p>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js";
+        import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDdB9-_WLhUlY2FDUbA6RehYVbD-D7mRRo",
+            authDomain: "gamerzhub-70f8c.firebaseapp.com",
+            projectId: "gamerzhub-70f8c",
+            storageBucket: "gamerzhub-70f8c.firebasestorage.app",
+            messagingSenderId: "923430318517",
+            appId: "1:923430318517:web:d8aeb3db74864fc13c69fc"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let currentUser = null;
+
+        onAuthStateChanged(auth, (user) => {
+            const navRight = document.getElementById('nav-right');
+            if (user) {
+                currentUser = user;
+                navRight.innerHTML = `
+                    <span style="color:#ff2020;font-weight:600;margin-right:16px;">👤 ${user.email.split('@')[0]}</span>
+                    <a href="index.html" style="color:#f0f0f0;text-decoration:none;margin-right:16px;">Home</a>
+                `;
+            } else {
+                window.location.href = 'auth.html';
+            }
+        });
+
+        window.addStream = async function() {
+            const title = document.getElementById('stream-title').value.trim();
+            const streamer = document.getElementById('streamer-name').value.trim();
+            const game = document.getElementById('stream-game').value.trim();
+            const platform = document.getElementById('stream-platform').value;
+            const url = document.getElementById('stream-url').value.trim();
+
+            if (!title || !streamer || !game || !url) {
+                document.getElementById('stream-error').textContent = 'Please fill all fields!';
+                return;
+            }
+
+            // YouTube video ID extract karo
+            let videoId = '';
+            if (platform === 'youtube') {
+                const match = url.match(/(?:v=|youtu\.be\/)([^&\s]+)/);
+                if (match) videoId = match[1];
+            } else if (platform === 'twitch') {
+                const match = url.match(/twitch\.tv\/([^\/\s]+)/);
+                if (match) videoId = match[1];
+            }
+
+            if (!videoId) {
+                document.getElementById('stream-error').textContent = 'Invalid URL! Please enter a valid YouTube or Twitch URL.';
+                return;
+            }
+
+            try {
+                await addDoc(collection(db, 'streams'), {
+                    title,
+                    streamer,
+                    game,
+                    platform,
+                    videoId,
+                    url,
+                    userId: currentUser.uid,
+                    viewers: Math.floor(Math.random() * 10000) + 100,
+                    createdAt: serverTimestamp()
+                });
+
+                document.getElementById('stream-success').textContent = '✅ Stream added successfully! Redirecting...';
+                document.getElementById('stream-error').textContent = '';
+
+                setTimeout(() => {
+                    window.location.href = 'index.html';
+                }, 2000);
+
+            } catch(e) {
+                document.getElementById('stream-error').textContent = 'Error: ' + e.message;
+            }
+        }
+    </script>
+
+</body>
+</html>
